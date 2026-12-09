@@ -195,7 +195,7 @@ struct MenuView: View {
 
 /// "Open at login" via a per-user LaunchAgent (SMAppService login items want a signed app).
 enum LoginAgent {
-    static let label = "io.github.stek29.blipguard"
+    static let label = "rocks.stek29.blipguard"
     static var plistURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/LaunchAgents/\(label).plist")

@@ -9,13 +9,13 @@ import BlipGuardCore
 // BlipGuard helper: runs as root (LaunchDaemon). Holds SleepDisabled while the lid is closed on AC,
 // so a charger USB-PD renegotiation blip doesn't put a closed-lid Mac to sleep.
 //
-//   io.github.stek29.blipguard.helper              normal mode (launchd, root)
-//   io.github.stek29.blipguard.helper --dry-run    watch lid/power and print decisions, never touch the flag
+//   rocks.stek29.blipguard.helper              normal mode (launchd, root)
+//   rocks.stek29.blipguard.helper --dry-run    watch lid/power and print decisions, never touch the flag
 
 let helperVersion = 1
 let args = CommandLine.arguments
 let dryRun = args.contains("--dry-run")
-let logger = Logger(subsystem: "io.github.stek29.blipguard", category: "helper")
+let logger = Logger(subsystem: "rocks.stek29.blipguard", category: "helper")
 let configURL = URL(fileURLWithPath: "/Library/Application Support/BlipGuard/config.json")
 let maxGraceSeconds = 120
 

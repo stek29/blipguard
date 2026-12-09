@@ -5,13 +5,13 @@ import PackagePlugin
 ///
 /// Builds release binaries and assembles build/BlipGuard.app:
 ///   Contents/MacOS/BlipGuard                                  menu bar app
-///   Contents/Resources/io.github.stek29.blipguard.helper      root helper, installed by the app
-///   Contents/Resources/io.github.stek29.blipguard.helper.plist  its LaunchDaemon plist
+///   Contents/Resources/rocks.stek29.blipguard.helper      root helper, installed by the app
+///   Contents/Resources/rocks.stek29.blipguard.helper.plist  its LaunchDaemon plist
 ///   Contents/Resources/AppIcon.icns
 @main
 struct BundleCommand: CommandPlugin {
-    static let bundleID = "io.github.stek29.blipguard"
-    static let helperLabel = "io.github.stek29.blipguard.helper"
+    static let bundleID = "rocks.stek29.blipguard"
+    static let helperLabel = "rocks.stek29.blipguard.helper"
 
     func performCommand(context: PluginContext, arguments: [String]) async throws {
         var args = ArgumentExtractor(arguments)

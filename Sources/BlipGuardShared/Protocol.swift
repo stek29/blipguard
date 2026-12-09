@@ -1,7 +1,7 @@
 import Foundation
 
-public let kHelperMachName = "io.github.stek29.blipguard.helper"
-public let kAppIdentifier = "io.github.stek29.blipguard"
+public let kHelperMachName = "rocks.stek29.blipguard.helper"
+public let kAppIdentifier = "rocks.stek29.blipguard"
 
 /// XPC interface the root helper exports. Every reply carries a JSON-encoded `HelperStatus`.
 @objc public protocol BlipGuardHelperProtocol {

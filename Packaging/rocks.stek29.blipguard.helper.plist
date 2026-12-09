@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>Label</key><string>io.github.stek29.blipguard.helper</string>
+    <key>Label</key><string>rocks.stek29.blipguard.helper</string>
     <key>ProgramArguments</key>
-    <array><string>/Library/PrivilegedHelperTools/io.github.stek29.blipguard.helper</string></array>
+    <array><string>/Library/PrivilegedHelperTools/rocks.stek29.blipguard.helper</string></array>
     <key>MachServices</key>
-    <dict><key>io.github.stek29.blipguard.helper</key><true/></dict>
+    <dict><key>rocks.stek29.blipguard.helper</key><true/></dict>
     <key>RunAtLoad</key><true/>
     <key>KeepAlive</key><true/>
 </dict>

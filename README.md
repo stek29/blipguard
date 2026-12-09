@@ -9,7 +9,7 @@ On battery with the lid closed, macOS sleeps (and so locks) immediately. Power a
 `caffeinate` don't stop that. Only the system `SleepDisabled` flag does, the same one
 `pmset disablesleep 1` sets, and setting it needs root.
 
-- **Root helper** (`/Library/PrivilegedHelperTools/io.github.stek29.blipguard.helper`, a LaunchDaemon):
+- **Root helper** (`/Library/PrivilegedHelperTools/rocks.stek29.blipguard.helper`, a LaunchDaemon):
   - Sets `SleepDisabled=1` while the lid is **closed and on AC**, so it is already in place when the charger blips.
   - If AC drops, it keeps the flag for a **grace period** (default 30 s, max 120 s).
   - If power returns within the grace period, nothing happens. If it doesn't, it clears the flag and the Mac sleeps as usual.
@@ -62,8 +62,8 @@ version and sha256 to `Casks/blipguard.rb` on `main`.
 
 ```bash
 swift test                                  # decision logic, scripted scenarios
-./build/io.github.stek29.blipguard.helper --dry-run    # watch real lid/power, never touches the flag
-log stream --predicate 'subsystem == "io.github.stek29.blipguard"'
+./build/rocks.stek29.blipguard.helper --dry-run    # watch real lid/power, never touches the flag
+log stream --predicate 'subsystem == "rocks.stek29.blipguard"'
 pmset -g | grep SleepDisabled
 ```
 

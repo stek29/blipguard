@@ -22,20 +22,24 @@ cask "blipguard" do
     run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/BlipGuard.app"]
   end
 
-  uninstall launchctl: "io.github.stek29.blipguard.helper",
-            quit:      "io.github.stek29.blipguard",
+  # launchctl: boots out the root helper (system domain, via sudo) and the "Open at login" agent
+  # (user domain), deleting their plists. Note that `brew upgrade` runs this too; the new app
+  # then offers to reinstall the helper.
+  uninstall launchctl: [
+              "rocks.stek29.blipguard",
+              "rocks.stek29.blipguard.helper",
+            ],
+            quit:      "rocks.stek29.blipguard",
             script:    {
               executable: "/usr/bin/pmset",
               args:       ["-a", "disablesleep", "0"],
               sudo:       true,
             },
             delete:    [
-              "/Library/LaunchDaemons/io.github.stek29.blipguard.helper.plist",
-              "/Library/PrivilegedHelperTools/io.github.stek29.blipguard.helper",
+              "/Library/LaunchDaemons/rocks.stek29.blipguard.helper.plist",
+              "/Library/PrivilegedHelperTools/rocks.stek29.blipguard.helper",
             ]
 
-  zap trash: [
-    "/Library/Application Support/BlipGuard",
-    "~/Library/LaunchAgents/io.github.stek29.blipguard.plist",
-  ]
+  # Helper config is root-owned, so delete (sudo) rather than trash.
+  zap delete: "/Library/Application Support/BlipGuard"
 end
