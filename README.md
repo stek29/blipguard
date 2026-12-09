@@ -17,11 +17,11 @@ On battery with the lid closed, macOS sleeps (and so locks) immediately. Power a
   - It clears the flag at startup and on exit, so a crash can't leave the Mac unable to sleep.
 - **Menu bar app** (`~/Applications/BlipGuard.app`):
   - Shows status and a countdown during the grace period.
-  - Has an on/off toggle, the grace period, recent events, Sleep Now and Open at login.
+  - Has an on/off toggle, the grace period, recent events and Open at login.
   - It only talks to the helper. Quitting it doesn't change the helper's behaviour.
 
 Side effect: while the lid is closed on AC, the Mac doesn't idle-sleep and Apple menu → Sleep
-doesn't work. Use **Sleep Now** in BlipGuard instead.
+doesn't work. To sleep it on purpose, open the lid or turn protection off.
 
 ## Install
 
@@ -70,8 +70,7 @@ pmset -g | grep SleepDisabled
 ## Security
 
 The helper has no certificate to pin the calling app, so it accepts XPC connections only from root and the
-logged-in console user. Everything it exposes is low-impact: on/off, a grace period clamped to 1–120 s, and
-sleep now.
+logged-in console user. Everything it exposes is low-impact: on/off, and a grace period clamped to 1–120 s.
 
 ## License
 

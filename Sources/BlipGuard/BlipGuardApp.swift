@@ -89,7 +89,6 @@ final class Model: ObservableObject {
     func refresh() { proxy()?.status(reply: handle) }
     func setEnabled(_ on: Bool) { proxy()?.setEnabled(on, reply: handle) }
     func setGrace(_ s: Int) { proxy()?.setGraceSeconds(s, reply: handle) }
-    func sleepNow() { proxy()?.sleepNow(reply: handle) }
 
     // MARK: Helper install / update / uninstall
 
@@ -165,7 +164,6 @@ struct MenuView: View {
             Divider()
             Toggle("Open at login", isOn: Binding(get: { model.openAtLogin }, set: { model.setOpenAtLogin($0) }))
             HStack {
-                Button("Sleep Now") { model.sleepNow() }.disabled(model.status == nil)
                 Spacer()
                 if model.helperState != .notInstalled {
                     Button("Uninstall Helper…") { model.uninstallHelper() }.disabled(model.busy)

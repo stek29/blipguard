@@ -8,7 +8,6 @@ public let kAppIdentifier = "io.github.stek29.blipguard"
     func status(reply: @escaping (Data) -> Void)
     func setEnabled(_ enabled: Bool, reply: @escaping (Data) -> Void)
     func setGraceSeconds(_ seconds: Int, reply: @escaping (Data) -> Void)
-    func sleepNow(reply: @escaping (Data) -> Void)
 }
 
 public struct HelperStatus: Codable {

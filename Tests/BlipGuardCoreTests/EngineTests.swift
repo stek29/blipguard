@@ -77,14 +77,3 @@ final class Harness {
     h.evaluate(2)
     #expect(!h.flag, "disabled again: disarmed")
 }
-
-@Test func sleepNowSuppressesTemporarily() {
-    let h = Harness()
-    h.update(lid: true, ac: true, 0)
-    h.engine.suppress(for: 15, now: h.at(1))
-    #expect(!h.flag, "sleep now: disarmed")
-    h.evaluate(5)
-    #expect(!h.flag, "during suppression: stays disarmed")
-    h.evaluate(17)
-    #expect(h.flag, "after suppression (woken, still docked): armed")
-}

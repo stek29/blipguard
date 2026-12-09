@@ -26,7 +26,6 @@ public final class Engine {
     public private(set) var armed = false
     public private(set) var graceDeadline: Date?
     public private(set) var events: [String] = []
-    private var suppressUntil: Date?
 
     private let setFlag: (Bool) -> Bool
     private let log: (String) -> Void
@@ -59,17 +58,9 @@ public final class Engine {
         evaluate(now: now)
     }
 
-    /// Stop holding the flag for a while (used by "Sleep now").
-    public func suppress(for seconds: TimeInterval, now: Date = Date()) {
-        suppressUntil = now.addingTimeInterval(seconds)
-        evaluate(now: now)
-    }
-
     public func evaluate(now: Date = Date()) {
         var want = false
-        if let s = suppressUntil, now < s {
-            graceDeadline = nil
-        } else if !config.enabled || !lidClosed {
+        if !config.enabled || !lidClosed {
             graceDeadline = nil
         } else if onAC {
             if let d = graceDeadline, now < d {

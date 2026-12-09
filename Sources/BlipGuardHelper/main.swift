@@ -1,7 +1,6 @@
 import Foundation
 import IOKit
 import IOKit.ps
-import IOKit.pwr_mgt
 import os
 import PowerSPI
 import BlipGuardShared
@@ -155,18 +154,6 @@ final class Service: NSObject, BlipGuardHelperProtocol {
             reply(currentStatus())
         }
     }
-    func sleepNow(reply: @escaping (Data) -> Void) {
-        DispatchQueue.main.async {
-            engine.note("sleep requested from menu")
-            engine.suppress(for: 15)
-            reply(currentStatus())
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                let pm = IOPMFindPowerManagement(mach_port_t(MACH_PORT_NULL))
-                IOPMSleepSystem(pm)
-                IOServiceClose(pm)
-            }
-        }
-    }
 }
 
 /// UID of whoever is logged in at the console.
@@ -179,7 +166,7 @@ final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
     let service = Service()
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection c: NSXPCConnection) -> Bool {
         // No code signing certificate, so we can't pin the calling app. Accept only root and the
-        // logged-in console user; the exported commands are harmless (toggle, capped grace, sleep).
+        // logged-in console user; the exported commands are harmless (toggle, capped grace).
         let uid = c.effectiveUserIdentifier
         guard uid == 0 || uid == consoleUID() else {
             logger.notice("rejected XPC client uid \(uid)")
