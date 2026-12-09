@@ -14,11 +14,13 @@ final class Harness {
                         setFlag: { box.flag = $0; return true }, log: { _ in })
         box = self
         engine.onIdleRelease = { _ in box.idleReleases += 1 }
+        engine.onGraceExpired = { _ in box.forcedSleeps += 1 }
         engine.forceDisarm()
     }
 
     func at(_ s: Double) -> Date { t0.addingTimeInterval(s) }
     var idleReleases = 0
+    var forcedSleeps = 0
 
     func update(lid: Bool, ac: Bool, idle: IdleState = .active, _ s: Double) {
         engine.update(lidClosed: lid, onAC: ac, idle: idle, now: at(s))
@@ -37,6 +39,7 @@ final class Harness {
     #expect(abs((h.engine.graceRemaining(now: h.at(12)) ?? -1) - 28) < 0.01)
     h.update(lid: true, ac: true, 12)
     #expect(h.flag && h.engine.graceDeadline == nil, "AC back after 2s: armed, no deadline")
+    #expect(h.forcedSleeps == 0, "blip: no sleep requested")
 }
 
 @Test func realOutageAllowsSleepAfterGrace() {
@@ -47,8 +50,10 @@ final class Harness {
     #expect(h.flag, "29.9s into outage: still armed")
     h.evaluate(50)
     #expect(!h.flag, "30s into outage: disarmed")
+    #expect(h.forcedSleeps == 1, "30s into outage: sleep requested")
     h.evaluate(80)
     #expect(!h.flag, "later on battery: stays disarmed")
+    #expect(h.forcedSleeps == 1, "woken on battery (lid closed): no second forced sleep")
     h.update(lid: true, ac: true, 90)
     #expect(h.flag, "AC back: re-armed")
 }
@@ -69,6 +74,8 @@ final class Harness {
     h.update(lid: true, ac: false, 1)
     h.update(lid: false, ac: false, 2)
     #expect(!h.flag && h.engine.graceDeadline == nil)
+    h.evaluate(40)
+    #expect(h.forcedSleeps == 0, "lid opened during grace: never force sleep")
 }
 
 @Test func enableDisable() {

@@ -124,12 +124,21 @@ engine.onIdleRelease = { releasedAt in
         guard Date().timeIntervalSince(releasedAt) < 45, engine.idleReleased, !engine.armed,
               engine.idle.fullWake else { return }
         engine.note("still awake 30s after release, requesting sleep")
-        if dryRun { print("[dry-run] would request sleep"); return }
-        let pm = IOPMFindPowerManagement(mach_port_t(MACH_PORT_NULL))
-        IOPMSleepSystem(pm)
-        IOServiceClose(pm)
+        requestSleep()
     }
     RunLoop.main.add(nudgeTimer!, forMode: .common)
+}
+
+// Power stayed out for the whole grace period: sleep now, even if macOS would let a closed-lid Mac
+// with an external display keep running on battery.
+engine.onGraceExpired = { _ in requestSleep() }
+
+func requestSleep() {
+    if dryRun { print("[dry-run] would request sleep"); return }
+    let pm = IOPMFindPowerManagement(mach_port_t(MACH_PORT_NULL))
+    let r = IOPMSleepSystem(pm)
+    IOServiceClose(pm)
+    if r != kIOReturnSuccess { engine.note("sleep request failed: \(r)") }
 }
 
 // Start from a known state: a previous crash may have left the flag on.

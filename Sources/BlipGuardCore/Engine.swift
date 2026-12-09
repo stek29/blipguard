@@ -44,7 +44,7 @@ public struct IdleState: Equatable {
 /// - Idle (no input for the sleep timer and nothing holding a sleep-preventing assertion): disarm so
 ///   macOS idle-sleeps as usual. Dark wakes are never armed, so maintenance wakes go back to sleep.
 /// - AC drops while armed: stay armed for `graceSeconds`. AC back in time: nothing happened.
-///   Grace runs out: disarm, and the Mac sleeps as it normally would.
+///   Grace runs out: disarm and ask the host to sleep the Mac (once per outage).
 /// - Lid opens or protection disabled: disarm.
 /// - Never arm on battery from scratch (e.g. enabling while already on battery).
 public final class Engine {
@@ -56,6 +56,7 @@ public final class Engine {
     public private(set) var idle = IdleState.active
     /// Disarmed because macOS should idle-sleep (lid closed, on AC).
     public private(set) var idleReleased = false
+    private var graceExpired = false
     public private(set) var events: [String] = []
 
     private let setFlag: (Bool) -> Bool
@@ -64,6 +65,9 @@ public final class Engine {
     public var scheduleWakeup: (Date) -> Void = { _ in }
     /// Called when the flag is released for idle sleep, so the host can make sure sleep actually happens.
     public var onIdleRelease: (Date) -> Void = { _ in }
+    /// Called once per outage when the grace period ends on battery: the host puts the Mac to sleep.
+    /// (macOS may not sleep by itself: closed-lid mode is allowed on battery with an external display.)
+    public var onGraceExpired: (Date) -> Void = { _ in }
 
     public init(config: Config, setFlag: @escaping (Bool) -> Bool, log: @escaping (String) -> Void) {
         self.config = config
@@ -122,7 +126,8 @@ public final class Engine {
             if let d = graceDeadline, now < d {
                 want = true
             } else if armed {
-                note("grace period over, allowing sleep", now: now)
+                note("grace period over, putting the Mac to sleep", now: now)
+                graceExpired = true
             }
             // An expired deadline stays set, so we don't re-arm until AC returns or the lid opens.
         }
@@ -133,6 +138,10 @@ public final class Engine {
         idleReleased = releaseForIdle
         apply(want, now: now)
         if releaseForIdle && wasArmed && !armed { onIdleRelease(now) }
+        if graceExpired && !armed {
+            graceExpired = false
+            onGraceExpired(now)
+        }
     }
 
     public func graceRemaining(now: Date = Date()) -> Double? {

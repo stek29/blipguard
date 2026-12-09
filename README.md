@@ -12,7 +12,7 @@ On battery with the lid closed, macOS sleeps (and so locks) immediately. Power a
 - **Root helper** (`/Library/PrivilegedHelperTools/rocks.stek29.blipguard.helper`, a LaunchDaemon):
   - Sets `SleepDisabled=1` while the lid is **closed and on AC**, so it is already in place when the charger blips.
   - If AC drops, it keeps the flag for a **grace period** (default 30 s, max 120 s).
-  - If power returns within the grace period, nothing happens. If it doesn't, it clears the flag and the Mac sleeps as usual.
+  - If power returns within the grace period, nothing happens. If it doesn't, it clears the flag and puts the Mac to sleep. That covers the case where macOS would keep a closed-lid Mac with an external display running on battery.
   - It lets the Mac idle-sleep as usual. If there's been no keyboard or mouse input for the AC sleep timer (or
     the display sleep timer, whichever is longer), and no app is asking to keep the Mac awake (audio, `caffeinate`,
     downloads…), it clears the flag so macOS sleeps on its own. If macOS hasn't slept 30 s later, the helper
