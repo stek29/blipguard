@@ -1,0 +1,48 @@
+# Push a tag like v0.2.0 → tests, builds BlipGuard.app, publishes a GitHub release with the zip,
+# and bumps Casks/blipguard.rb on main to the new version and checksum.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: swift test
+
+      - name: Build app
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          swift package --allow-writing-to-package-directory bundle --version "$VERSION" --build "$GITHUB_RUN_NUMBER"
+
+      - name: Zip
+        run: |
+          ZIP="BlipGuard-$VERSION.zip"
+          ditto -c -k --keepParent build/BlipGuard.app "$ZIP"
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+          echo "SHA256=$(shasum -a 256 "$ZIP" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$ZIP" --title "BlipGuard $VERSION" --generate-notes
+
+      - name: Bump cask
+        run: |
+          git fetch origin main
+          git checkout main
+          sed -i '' -E \
+            -e "s/^  version \".*\"/  version \"$VERSION\"/" \
+            -e "s/^  sha256 .*/  sha256 \"$SHA256\"/" \
+            Casks/blipguard.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "blipguard $VERSION"
+          git push origin main

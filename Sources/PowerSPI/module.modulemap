@@ -1,0 +1,5 @@
+module PowerSPI [system] {
+    header "PowerSPI.h"
+    link framework "IOKit"
+    export *
+}
