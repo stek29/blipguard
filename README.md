@@ -72,3 +72,7 @@ pmset -g | grep SleepDisabled
 The helper has no certificate to pin the calling app, so it accepts XPC connections only from root and the
 logged-in console user. Everything it exposes is low-impact: on/off, a grace period clamped to 1–120 s, and
 sleep now.
+
+## License
+
+[0BSD](LICENSE)
