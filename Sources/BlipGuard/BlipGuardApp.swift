@@ -166,6 +166,7 @@ struct MenuView: View {
             Divider()
             Toggle("Open at login", isOn: Binding(get: { model.openAtLogin }, set: { model.setOpenAtLogin($0) }))
             HStack {
+                Text(appVersionLabel).font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 if model.helperState != .notInstalled {
                     Button("Uninstall Helper…") { model.uninstallHelper() }.disabled(model.busy)
@@ -194,6 +195,12 @@ struct MenuView: View {
         }
     }
 }
+
+/// "BlipGuard 0.1.2", or "BlipGuard dev" for local builds without a release version.
+let appVersionLabel: String = {
+    let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+    return "BlipGuard \(v == nil || v == "0.0.0" ? "dev" : v!)"
+}()
 
 /// "Open at login" via a per-user LaunchAgent (SMAppService login items want a signed app).
 enum LoginAgent {
