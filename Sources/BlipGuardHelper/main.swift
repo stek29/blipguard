@@ -156,12 +156,21 @@ engine.onIdleRelease = { releasedAt in
 // with an external display keep running on battery.
 engine.onGraceExpired = { _ in requestSleep() }
 
+/// Puts the Mac to sleep like Apple menu → Sleep. IOPMSleepSystem() is refused (kIOReturnNotPermitted)
+/// without Apple-private entitlements, even for root, so go through /usr/bin/pmset, which has them.
 func requestSleep() {
-    if dryRun { print("[dry-run] would request sleep"); return }
-    let pm = IOPMFindPowerManagement(mach_port_t(MACH_PORT_NULL))
-    let r = IOPMSleepSystem(pm)
-    IOServiceClose(pm)
-    if r != kIOReturnSuccess { engine.note("sleep request failed: \(r)") }
+    if dryRun { print("[dry-run] would run pmset sleepnow"); return }
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+    p.arguments = ["sleepnow"]
+    p.standardOutput = FileHandle.nullDevice
+    p.standardError = FileHandle.nullDevice
+    p.terminationHandler = { proc in
+        if proc.terminationStatus != 0 {
+            DispatchQueue.main.async { engine.note("pmset sleepnow failed (exit \(proc.terminationStatus))") }
+        }
+    }
+    do { try p.run() } catch { engine.note("could not run pmset sleepnow: \(error)") }
 }
 
 // Start from a known state: a previous crash may have left the flag on.
