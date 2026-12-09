@@ -1,6 +1,7 @@
 import Foundation
 import IOKit
 import IOKit.ps
+import IOKit.pwr_mgt
 import os
 import PowerSPI
 import BlipGuardShared
@@ -44,6 +45,38 @@ func readLidClosed() -> Bool {
     return (v as? NSNumber)?.boolValue ?? false
 }
 
+let hidSystem = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOHIDSystem"))
+
+/// What macOS idle sleep looks at: input idle time, the AC sleep timers, sleep-preventing assertions,
+/// and whether this is a full wake (graphics) or a dark wake.
+func readIdleState() -> IdleState {
+    let idleNs = (IORegistryEntryCreateCFProperty(hidSystem, "HIDIdleTime" as CFString, kCFAllocatorDefault, 0)?
+        .takeRetainedValue() as? NSNumber)?.doubleValue ?? 0
+
+    var sleepAfter: TimeInterval = 0
+    if let prefs = IOPMCopyActivePMPreferences() as? [String: Any],
+       let ac = prefs["AC Power"] as? [String: Any] {
+        let system = (ac["System Sleep Timer"] as? NSNumber)?.doubleValue ?? 0
+        let display = (ac["Display Sleep Timer"] as? NSNumber)?.doubleValue ?? 0
+        // macOS doesn't sleep the system while the display is still on.
+        if system > 0 { sleepAfter = max(system, display) * 60 }
+    }
+
+    var prevented = false
+    var status: Unmanaged<CFDictionary>?
+    if IOPMCopyAssertionsStatus(&status) == kIOReturnSuccess,
+       let st = status?.takeRetainedValue() as? [String: NSNumber] {
+        prevented = ["PreventUserIdleSystemSleep", "PreventSystemSleep", "InternalPreventSleep"]
+            .contains { (st[$0]?.intValue ?? 0) > 0 }
+    }
+
+    let caps = (IORegistryEntryCreateCFProperty(rootDomain, "System Capabilities" as CFString, kCFAllocatorDefault, 0)?
+        .takeRetainedValue() as? NSNumber)?.uint32Value ?? 0xFF
+    let fullWake = caps & UInt32(kIOPMSystemCapabilityGraphics) != 0
+
+    return IdleState(userIdle: idleNs / 1e9, sleepAfter: sleepAfter, sleepPrevented: prevented, fullWake: fullWake)
+}
+
 func readOnAC() -> Bool {
     let info = IOPSCopyPowerSourcesInfo().takeRetainedValue()
     guard let t = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() else { return true }
@@ -78,12 +111,35 @@ engine.scheduleWakeup = { date in
 }
 
 func refresh() {
-    engine.update(lidClosed: readLidClosed(), onAC: readOnAC())
+    engine.update(lidClosed: readLidClosed(), onAC: readOnAC(), idle: readIdleState())
+}
+
+// After releasing the flag for idle sleep, macOS should sleep on its own. If we're still running
+// 30 s later (and the timer didn't just fire late after a sleep), request sleep explicitly.
+var nudgeTimer: Timer?
+engine.onIdleRelease = { releasedAt in
+    nudgeTimer?.invalidate()
+    nudgeTimer = Timer(fire: releasedAt.addingTimeInterval(30), interval: 0, repeats: false) { _ in
+        refresh()
+        guard Date().timeIntervalSince(releasedAt) < 45, engine.idleReleased, !engine.armed,
+              engine.idle.fullWake else { return }
+        engine.note("still awake 30s after release, requesting sleep")
+        if dryRun { print("[dry-run] would request sleep"); return }
+        let pm = IOPMFindPowerManagement(mach_port_t(MACH_PORT_NULL))
+        IOPMSleepSystem(pm)
+        IOServiceClose(pm)
+    }
+    RunLoop.main.add(nudgeTimer!, forMode: .common)
 }
 
 // Start from a known state: a previous crash may have left the flag on.
 if readSleepDisabled() { engine.note("found SleepDisabled=1 at startup, clearing") }
 engine.forceDisarm()
+if dryRun {
+    let i = readIdleState()
+    print(String(format: "[dry-run] idle %.0fs, sleep after %.0fs, sleep prevented: %@, full wake: %@, would idle-sleep: %@",
+                 i.userIdle, i.sleepAfter, "\(i.sleepPrevented)", "\(i.fullWake)", "\(i.wouldIdleSleep)"))
+}
 engine.note("helper v\(helperVersion) started (enabled=\(engine.config.enabled), grace=\(engine.config.graceSeconds)s)")
 refresh()
 
@@ -124,6 +180,7 @@ func currentStatus() -> Data {
     let s = HelperStatus(version: helperVersion, enabled: engine.config.enabled,
                          graceSeconds: engine.config.graceSeconds, lidClosed: engine.lidClosed,
                          onAC: engine.onAC, armed: engine.armed, graceRemaining: engine.graceRemaining(),
+                         idleReleased: engine.idleReleased,
                          events: engine.events)
     return (try? JSONEncoder().encode(s)) ?? Data()
 }

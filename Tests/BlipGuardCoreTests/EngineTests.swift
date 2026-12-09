@@ -13,11 +13,16 @@ final class Harness {
         engine = Engine(config: Config(enabled: enabled, graceSeconds: grace),
                         setFlag: { box.flag = $0; return true }, log: { _ in })
         box = self
+        engine.onIdleRelease = { _ in box.idleReleases += 1 }
         engine.forceDisarm()
     }
 
     func at(_ s: Double) -> Date { t0.addingTimeInterval(s) }
-    func update(lid: Bool, ac: Bool, _ s: Double) { engine.update(lidClosed: lid, onAC: ac, now: at(s)) }
+    var idleReleases = 0
+
+    func update(lid: Bool, ac: Bool, idle: IdleState = .active, _ s: Double) {
+        engine.update(lidClosed: lid, onAC: ac, idle: idle, now: at(s))
+    }
     func evaluate(_ s: Double) { engine.evaluate(now: at(s)) }
 }
 
@@ -76,4 +81,57 @@ final class Harness {
     h.engine.config.enabled = false
     h.evaluate(2)
     #expect(!h.flag, "disabled again: disarmed")
+}
+
+// Idle sleep: macOS sleeps after 5 min without input unless an app holds a sleep-preventing assertion.
+func idle(_ minutes: Double, prevented: Bool = false, fullWake: Bool = true, sleepAfterMin: Double = 5) -> IdleState {
+    IdleState(userIdle: minutes * 60, sleepAfter: sleepAfterMin * 60, sleepPrevented: prevented, fullWake: fullWake)
+}
+
+@Test func idleLongEnoughReleasesForSleep() {
+    let h = Harness()
+    h.update(lid: true, ac: true, idle: idle(1), 0)
+    #expect(h.flag, "recently active: armed")
+    h.update(lid: true, ac: true, idle: idle(4.9), 1)
+    #expect(h.flag, "just under the sleep timer: armed")
+    h.update(lid: true, ac: true, idle: idle(5), 2)
+    #expect(!h.flag && h.engine.idleReleased, "idle for the sleep timer: released")
+    #expect(h.idleReleases == 1, "host asked to make sure sleep happens")
+    h.update(lid: true, ac: true, idle: idle(6), 3)
+    #expect(h.idleReleases == 1, "no repeated release callbacks")
+    h.update(lid: true, ac: true, idle: idle(0.1), 4)
+    #expect(h.flag && !h.engine.idleReleased, "input again: re-armed")
+}
+
+@Test func sleepPreventingAssertionKeepsArmed() {
+    let h = Harness()
+    h.update(lid: true, ac: true, idle: idle(60, prevented: true), 0)
+    #expect(h.flag, "idle but an app prevents idle sleep (audio, download): armed")
+    h.update(lid: true, ac: true, idle: idle(61, prevented: false), 1)
+    #expect(!h.flag, "assertion gone: released")
+    h.update(lid: true, ac: true, idle: idle(62, prevented: true), 2)
+    #expect(h.flag, "assertion back (e.g. remote download starts): re-armed")
+}
+
+@Test func sleepNeverDisablesIdleRelease() {
+    let h = Harness()
+    h.update(lid: true, ac: true, idle: idle(600, sleepAfterMin: 0), 0)
+    #expect(h.flag, "sleep timer = Never: always armed")
+}
+
+@Test func darkWakeIsNeverArmed() {
+    let h = Harness()
+    h.update(lid: true, ac: true, idle: idle(0, fullWake: false), 0)
+    #expect(!h.flag, "dark wake (Power Nap): not armed, macOS sleeps again")
+    #expect(h.idleReleases == 0, "no sleep nudge during dark wake")
+    h.update(lid: true, ac: true, idle: idle(0, fullWake: true), 1)
+    #expect(h.flag, "full wake: armed")
+}
+
+@Test func blipWhileIdleReleasedJustSleeps() {
+    let h = Harness()
+    h.update(lid: true, ac: true, idle: idle(10), 0)
+    #expect(!h.flag)
+    h.update(lid: true, ac: false, idle: idle(10), 1)
+    #expect(!h.flag && h.engine.graceDeadline == nil, "already released for idle: no grace, Mac sleeps")
 }

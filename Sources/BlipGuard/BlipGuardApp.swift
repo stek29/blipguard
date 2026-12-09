@@ -38,6 +38,7 @@ final class Model: ObservableObject {
         guard let s = status else { return "exclamationmark.triangle" }
         if !s.enabled { return "bolt.slash" }
         if s.graceRemaining != nil { return "hourglass" }
+        if s.idleReleased == true { return "moon.zzz" }
         if s.armed { return "bolt.shield.fill" }
         return "bolt.shield"
     }
@@ -53,6 +54,7 @@ final class Model: ObservableObject {
         if !s.enabled { return "Protection off" }
         if let r = s.graceRemaining { return String(format: "On battery: awake for %.0fs more", r) }
         if s.armed { return "Protected: lid closed on AC" }
+        if s.idleReleased == true { return "Idle: letting macOS sleep" }
         if !s.lidClosed { return "Standby: lid open" }
         return "Standby: on battery"
     }

@@ -6,3 +6,6 @@
 
 IOReturn IOPMSetSystemPowerSetting(CFStringRef key, CFTypeRef value);
 CFDictionaryRef _Nullable IOPMCopySystemPowerSettings(void) CF_RETURNS_RETAINED;
+
+// Active power-management preferences per power source ("AC Power" → "System Sleep Timer", minutes).
+CFDictionaryRef _Nullable IOPMCopyActivePMPreferences(void) CF_RETURNS_RETAINED;

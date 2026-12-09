@@ -20,10 +20,12 @@ public struct HelperStatus: Codable {
     public var armed: Bool
     /// Seconds left before sleep is allowed again, while on battery in the grace window.
     public var graceRemaining: Double?
+    /// Not holding the flag because the Mac is idle and macOS should sleep it. Optional: older helpers omit it.
+    public var idleReleased: Bool?
     public var events: [String]
 
     public init(version: Int, enabled: Bool, graceSeconds: Int, lidClosed: Bool, onAC: Bool,
-                armed: Bool, graceRemaining: Double?, events: [String]) {
+                armed: Bool, graceRemaining: Double?, idleReleased: Bool?, events: [String]) {
         self.version = version
         self.enabled = enabled
         self.graceSeconds = graceSeconds
@@ -31,6 +33,7 @@ public struct HelperStatus: Codable {
         self.onAC = onAC
         self.armed = armed
         self.graceRemaining = graceRemaining
+        self.idleReleased = idleReleased
         self.events = events
     }
 }

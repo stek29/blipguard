@@ -13,6 +13,11 @@ On battery with the lid closed, macOS sleeps (and so locks) immediately. Power a
   - Sets `SleepDisabled=1` while the lid is **closed and on AC**, so it is already in place when the charger blips.
   - If AC drops, it keeps the flag for a **grace period** (default 30 s, max 120 s).
   - If power returns within the grace period, nothing happens. If it doesn't, it clears the flag and the Mac sleeps as usual.
+  - It lets the Mac idle-sleep as usual. If there's been no keyboard or mouse input for the AC sleep timer (or
+    the display sleep timer, whichever is longer), and no app is asking to keep the Mac awake (audio, `caffeinate`,
+    downloads…), it clears the flag so macOS sleeps on its own. If macOS hasn't slept 30 s later, the helper
+    requests sleep itself.
+  - It never sets the flag during dark wakes (Power Nap), so maintenance wakes go back to sleep.
   - Opening the lid or turning protection off clears the flag.
   - It clears the flag at startup and on exit, so a crash can't leave the Mac unable to sleep.
 - **Menu bar app** (`~/Applications/BlipGuard.app`):
@@ -20,8 +25,9 @@ On battery with the lid closed, macOS sleeps (and so locks) immediately. Power a
   - Has an on/off toggle, the grace period, recent events and Open at login.
   - It only talks to the helper. Quitting it doesn't change the helper's behaviour.
 
-Side effect: while the lid is closed on AC, the Mac doesn't idle-sleep and Apple menu → Sleep
-doesn't work. To sleep it on purpose, open the lid or turn protection off.
+Side effect: while the flag is set, Apple menu → Sleep doesn't work. To sleep the Mac on purpose with the lid
+closed, turn protection off. A charger blip while the Mac is idle and released lets it sleep, which macOS was
+about to do anyway.
 
 ## Install
 
