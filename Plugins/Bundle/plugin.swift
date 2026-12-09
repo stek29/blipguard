@@ -7,6 +7,7 @@ import PackagePlugin
 ///   Contents/MacOS/BlipGuard                                  menu bar app
 ///   Contents/Resources/io.github.stek29.blipguard.helper      root helper, installed by the app
 ///   Contents/Resources/io.github.stek29.blipguard.helper.plist  its LaunchDaemon plist
+///   Contents/Resources/AppIcon.icns
 @main
 struct BundleCommand: CommandPlugin {
     static let bundleID = "io.github.stek29.blipguard"
@@ -44,12 +45,14 @@ struct BundleCommand: CommandPlugin {
         try fm.copyItem(at: executable("blipguard-helper"), to: resources.appending(path: Self.helperLabel))
         try fm.copyItem(at: root.appending(path: "Packaging/\(Self.helperLabel).plist"),
                         to: resources.appending(path: "\(Self.helperLabel).plist"))
+        try fm.copyItem(at: root.appending(path: "Packaging/AppIcon.icns"), to: resources.appending(path: "AppIcon.icns"))
 
         let info: [String: Any] = [
             "CFBundleIdentifier": Self.bundleID,
             "CFBundleName": "BlipGuard",
             "CFBundleDisplayName": "BlipGuard",
             "CFBundleExecutable": "BlipGuard",
+            "CFBundleIconFile": "AppIcon",
             "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": version,
             "CFBundleVersion": buildNumber,
