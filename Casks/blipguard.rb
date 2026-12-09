@@ -1,6 +1,6 @@
 cask "blipguard" do
-  version "0.1.5"
-  sha256 "90c2e29f42ed613c51ce958d250dcf50a3eb3f96ed220393f78b8ae6cd419a75"
+  version "0.1.6"
+  sha256 "aeacf89e3cb69931ee10974c95bb5c08c4cba2117710c229355a5d472efcad14"
 
   url "https://github.com/stek29/blipguard/releases/download/v#{version}/BlipGuard-#{version}.zip"
   name "BlipGuard"
