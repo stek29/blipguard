@@ -17,7 +17,9 @@ On battery with the lid closed, macOS sleeps (and so locks) immediately. Power a
     the display sleep timer, whichever is longer), and no app is asking to keep the Mac awake (audio, `caffeinate`,
     downloads…), it clears the flag so macOS sleeps on its own. If macOS hasn't slept 30 s later, the helper
     requests sleep itself.
-  - It never sets the flag during dark wakes (Power Nap), so maintenance wakes go back to sleep.
+  - It never sets the flag during dark wakes (Power Nap), so maintenance wakes go back to sleep. A dark wake means
+    the Mac woke from sleep without graphics; losing the display while awake (what a charger blip can do to a
+    dock) is not one.
   - Opening the lid or turning protection off clears the flag.
   - It clears the flag at startup and on exit, so a crash can't leave the Mac unable to sleep.
 - **Menu bar app** (`~/Applications/BlipGuard.app`):

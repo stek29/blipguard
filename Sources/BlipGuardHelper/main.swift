@@ -47,8 +47,28 @@ func readLidClosed() -> Bool {
 
 let hidSystem = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOHIDSystem"))
 
+// Dark-wake tracking. The graphics capability alone is not enough: it also drops while awake when a
+// closed-lid Mac loses its only display (e.g. a charger blip that resets the dock). So a dark wake is
+// "the system slept since we last looked, and graphics hasn't come back yet".
+// Sleep is detected without power notifications: mach_absolute_time pauses during sleep,
+// mach_continuous_time doesn't, so their difference grows by the time spent asleep.
+let ticksPerSecond: Double = {
+    var tb = mach_timebase_info_data_t()
+    mach_timebase_info(&tb)
+    return 1e9 * Double(tb.denom) / Double(tb.numer)
+}()
+var lastAsleepTicks = mach_continuous_time() &- mach_absolute_time()
+var awaitingFullWake = false
+
+/// True if the system slept since the previous call.
+func sleptSinceLastCheck() -> Bool {
+    let asleep = mach_continuous_time() &- mach_absolute_time()
+    defer { lastAsleepTicks = asleep }
+    return Double(asleep &- lastAsleepTicks) / ticksPerSecond > 1
+}
+
 /// What macOS idle sleep looks at: input idle time, the AC sleep timers, sleep-preventing assertions,
-/// and whether this is a full wake (graphics) or a dark wake.
+/// and whether we're in a dark wake.
 func readIdleState() -> IdleState {
     let idleNs = (IORegistryEntryCreateCFProperty(hidSystem, "HIDIdleTime" as CFString, kCFAllocatorDefault, 0)?
         .takeRetainedValue() as? NSNumber)?.doubleValue ?? 0
@@ -72,7 +92,10 @@ func readIdleState() -> IdleState {
 
     let caps = (IORegistryEntryCreateCFProperty(rootDomain, "System Capabilities" as CFString, kCFAllocatorDefault, 0)?
         .takeRetainedValue() as? NSNumber)?.uint32Value ?? 0xFF
-    let fullWake = caps & UInt32(kIOPMSystemCapabilityGraphics) != 0
+    let graphics = caps & UInt32(kIOPMSystemCapabilityGraphics) != 0
+    if sleptSinceLastCheck() { awaitingFullWake = true }
+    if graphics { awaitingFullWake = false }
+    let fullWake = !awaitingFullWake
 
     return IdleState(userIdle: idleNs / 1e9, sleepAfter: sleepAfter, sleepPrevented: prevented, fullWake: fullWake)
 }

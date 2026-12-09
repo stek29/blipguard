@@ -17,7 +17,8 @@ public struct IdleState: Equatable {
     public var sleepAfter: TimeInterval
     /// Some process holds an assertion that blocks idle sleep (audio, caffeinate, downloads…).
     public var sleepPrevented: Bool
-    /// Full wake (graphics capability). False during dark wakes / Power Nap maintenance.
+    /// False during dark wakes / Power Nap maintenance (woke from sleep without graphics). Losing the
+    /// display while already awake does *not* count: that's exactly the blip we protect against.
     public var fullWake: Bool
 
     public init(userIdle: TimeInterval, sleepAfter: TimeInterval, sleepPrevented: Bool, fullWake: Bool) {
